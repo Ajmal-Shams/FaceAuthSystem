@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Face Authorization System{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-icon">🔐</span>
+            <span class="nav-title">Face Authorization System</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">
+                <span class="nav-link-icon">📹</span> Live Detection
+            </a></li>
+            <li><a href="/register" class="{% if request.path == '/register' %}active{% endif %}">
+                <span class="nav-link-icon">➕</span> Register
+            </a></li>
+            <li><a href="/authorized" class="{% if request.path == '/authorized' %}active{% endif %}">
+                <span class="nav-link-icon">👥</span> Authorized
+            </a></li>
+            <li><a href="/unauthorized" class="{% if request.path == '/unauthorized' %}active{% endif %}">
+                <span class="nav-link-icon">🚫</span> Unauthorized
+            </a></li>
+            <li><a href="/logs" class="{% if request.path == '/logs' %}active{% endif %}">
+                <span class="nav-link-icon">📋</span> Logs
+            </a></li>
+        </ul>
+    </nav>
+    
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer">
+        <p>Multi-Face Detection & Authorization System | Real-time Face Recognition</p>
+    </footer>
+    
+    <script src="/static/js/main.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

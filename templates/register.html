@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Register User - Face Authorization System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Register New User</h1>
+    <p>Add a new authorized user to the system</p>
+</div>
+
+<div class="register-container">
+    <div class="register-camera">
+        <div class="register-camera">
+            <!-- Replaced video with server stream img -->
+            <img id="video" src="/register_feed" alt="Loading camera..."
+                style="width:100%; height:100%; object-fit:contain;">
+        </div>
+    </div>
+
+    <div class="register-form">
+        <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" placeholder="Enter user's full name" required>
+        </div>
+
+        <div class="form-actions">
+            <!-- Removed Start Camera button as stream auto-starts -->
+            <button class="btn btn-primary" id="capture-btn" onclick="captureAndRegister()">
+                <span class="btn-icon">📸</span> Capture & Register
+            </button>
+        </div>
+
+        <div class="register-status" id="status"></div>
+
+        <div class="register-instructions">
+            <h3>Instructions</h3>
+            <ol>
+                <li>Click "Start Camera" to access your webcam</li>
+                <li>Position your face clearly in the frame</li>
+                <li>Enter your full name</li>
+                <li>Click "Capture & Register" to register</li>
+            </ol>
+            <div class="warning-box">
+                <strong>⚠️ Important:</strong> Each face can only be registered once.
+                Duplicate registrations will be automatically rejected.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Stop stream when leaving page
+    window.addEventListener('beforeunload', function () {
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/stream/stop');
+        } else {
+            fetch('/api/stream/stop', { method: 'POST', keepalive: true });
+        }
+    });
+
+    function captureAndRegister() {
+        let name = document.getElementById('name').value.trim();
+
+        if (!name) {
+            showStatus('Please enter a name', 'error');
+            return;
+        }
+
+        // Show loading
+        let btn = document.getElementById('capture-btn');
+        btn.disabled = true;
+        showStatus('Capturing frame...', 'info');
+
+        // 1. Get snapshot from server
+        fetch('/api/register/snapshot', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    throw new Error(data.message || 'Capture failed');
+                }
+                return data.image; // Base64 image
+            })
+            .then(imageData => {
+                showStatus('Registering...', 'info');
+                // 2. Register user
+                return fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        image: imageData
+                    })
+                });
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showStatus('✓ ' + data.message, 'success');
+                    document.getElementById('name').value = '';
+                } else {
+                    showStatus('✗ ' + data.message, 'error');
+                }
+                btn.disabled = false;
+            })
+            .catch(err => {
+                showStatus('Error: ' + err.message, 'error');
+                btn.disabled = false;
+            });
+    }
+
+    function showStatus(message, type) {
+        let status = document.getElementById('status');
+        status.textContent = message;
+        status.className = 'register-status status-' + type;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Unauthorized Captures - Face Authorization System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Unauthorized Captures</h1>
+    <p>View and manage captured unauthorized faces</p>
+</div>
+
+<div class="users-header">
+    <div class="users-count">
+        <span id="capture-count">{{ captures|length }}</span> unauthorized captures
+    </div>
+    <button class="btn btn-danger" onclick="deleteAllCaptures()" id="delete-all-btn" {% if not captures %}disabled{%
+        endif %}>
+        <span class="btn-icon">🗑️</span> Delete All
+    </button>
+</div>
+
+<div class="captures-grid" id="captures-grid">
+    {% if captures %}
+    {% for capture in captures %}
+    <div class="capture-card" data-id="{{ capture.id }}">
+        <div class="capture-image">
+            <img src="/data/unauthorized/{{ capture.image_path }}" alt="Unauthorized">
+        </div>
+        <div class="capture-info">
+            <p class="capture-date">{{ capture.captured_at }}</p>
+            <p class="capture-source">Source: {{ capture.source_id or 'default' }}</p>
+        </div>
+        <div class="capture-actions">
+            <button class="btn btn-danger btn-sm" onclick="deleteCapture({{ capture.id }})">
+                <span class="btn-icon">🗑️</span> Delete
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <h3>No Unauthorized Captures</h3>
+        <p>All detected faces have been authorized</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirm-modal" class="modal">
+    <div class="modal-content">
+        <h3>Confirm Deletion</h3>
+        <p id="confirm-message"></p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function deleteCapture(id) {
+        if (!confirm('Delete this capture?')) return;
+
+        fetch(`/api/unauthorized/${id}`, { method: 'DELETE' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.querySelector(`.capture-card[data-id="${id}"]`).remove();
+                    updateCount();
+                }
+            });
+    }
+
+    function deleteAllCaptures() {
+        document.getElementById('confirm-message').textContent =
+            'Are you sure you want to delete ALL unauthorized captures? This cannot be undone.';
+        document.getElementById('confirm-modal').classList.add('show');
+        document.getElementById('confirm-delete-btn').onclick = confirmDeleteAll;
+    }
+
+    function confirmDeleteAll() {
+        fetch('/api/unauthorized/all', { method: 'DELETE' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('captures-grid').innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">🎉</div>
+                            <h3>No Unauthorized Captures</h3>
+                            <p>All captures have been deleted</p>
+                        </div>
+                    `;
+                    document.getElementById('capture-count').textContent = '0';
+                    document.getElementById('delete-all-btn').disabled = true;
+                }
+                closeModal();
+            });
+    }
+
+    function closeModal() {
+        document.getElementById('confirm-modal').classList.remove('show');
+    }
+
+    function updateCount() {
+        let count = document.querySelectorAll('.capture-card').length;
+        document.getElementById('capture-count').textContent = count;
+        document.getElementById('delete-all-btn').disabled = count === 0;
+
+        if (count === 0) {
+            document.getElementById('captures-grid').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">🎉</div>
+                    <h3>No Unauthorized Captures</h3>
+                    <p>All detected faces have been authorized</p>
+                </div>
+            `;
+        }
+    }
+</script>
+{% endblock %}

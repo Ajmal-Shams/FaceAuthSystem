@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Live Detection - Face Authorization System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Live Detection</h1>
+    <p>Real-time multi-face detection and authorization</p>
+</div>
+
+<div class="dashboard-grid">
+    <div class="video-section">
+        <div class="video-container">
+            <img id="video-feed" src="/video_feed" alt="Video Feed">
+            <div class="video-overlay" id="video-overlay">
+                <span class="video-status">Loading camera...</span>
+            </div>
+        </div>
+        <div class="video-controls">
+            <button class="btn btn-success" id="start-btn" onclick="startStream()">
+                <span class="btn-icon">▶</span> Start
+            </button>
+            <button class="btn btn-danger" id="stop-btn" onclick="stopStream()">
+                <span class="btn-icon">⏹</span> Stop
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-section">
+        <div class="stats-grid">
+            <div class="stat-card authorized">
+                <div class="stat-icon">✓</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="authorized-count">0</span>
+                    <span class="stat-label">Authorized Users</span>
+                </div>
+            </div>
+            <div class="stat-card unauthorized">
+                <div class="stat-icon">✗</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="unauthorized-count">0</span>
+                    <span class="stat-label">Unauthorized Captures</span>
+                </div>
+            </div>
+            <div class="stat-card logs">
+                <div class="stat-icon">📋</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="log-count">0</span>
+                    <span class="stat-label">Log Entries</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h3>Detection Legend</h3>
+            <div class="legend-item">
+                <span class="legend-color authorized-color"></span>
+                <span>Authorized (Green Box)</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color unauthorized-color"></span>
+                <span>Unauthorized (Red Box)</span>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <h3>Quick Actions</h3>
+            <a href="/register" class="btn btn-primary">Register New User</a>
+            <a href="/authorized" class="btn btn-secondary">Manage Users</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load stats on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStats();
+        setInterval(loadStats, 5000);
+
+        // Hide overlay when video loads
+        document.getElementById('video-feed').onload = function () {
+            document.getElementById('video-overlay').style.display = 'none';
+        };
+    });
+    
+    // Stop stream when leaving page to release camera
+    window.addEventListener('beforeunload', function() {
+        // Use synchronous XHR or beacon to ensure it fires
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon('/api/stream/stop');
+        } else {
+            fetch('/api/stream/stop', { method: 'POST', keepalive: true });
+        }
+    });
+
+    function loadStats() {
+        fetch('/api/stats')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('authorized-count').textContent = data.authorized_count;
+                document.getElementById('unauthorized-count').textContent = data.unauthorized_count;
+                document.getElementById('log-count').textContent = data.log_count;
+            });
+    }
+
+    function startStream() {
+        fetch('/api/stream/start', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('video-feed').src = '/video_feed?' + new Date().getTime();
+            });
+    }
+
+    function stopStream() {
+        fetch('/api/stream/stop', { method: 'POST' })
+            .then(response => response.json());
+    }
+</script>
+{% endblock %}
